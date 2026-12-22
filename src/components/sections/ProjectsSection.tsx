@@ -3,7 +3,16 @@
 import * as React from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { ExternalLink, Globe, Wrench, Puzzle, Computer } from "lucide-react";
+import {
+  ExternalLink,
+  Globe,
+  Wrench,
+  Puzzle,
+  Computer,
+  AppWindow,
+  Star,
+  Sparkles,
+} from "lucide-react";
 import {
   Card,
   CardContent,
@@ -12,6 +21,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { FloatingWindow } from "@/components/ui/floating-window";
 
 type ProjectType = "web" | "tools" | "plugins" | "desktop";
 
@@ -30,7 +41,22 @@ type Project = {
   tech: string[];
   link: string;
   featured: boolean;
+  latest?: boolean;
 };
+
+const NO_EMBED_HOSTS = ["github.com", "gitlab.com"];
+
+function canPreview(link: string): boolean {
+  try {
+    const u = new URL(link);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    return !NO_EMBED_HOSTS.some(
+      (h) => u.hostname === h || u.hostname.endsWith(`.${h}`),
+    );
+  } catch {
+    return false;
+  }
+}
 
 const projects: Project[] = [
   {
@@ -71,7 +97,7 @@ const projects: Project[] = [
       "Claude Haiku",
     ],
     link: "https://angkasa-eta.vercel.app/",
-    featured: false,
+    featured: true,
   },
   {
     title: "Rearmoured",
@@ -91,6 +117,7 @@ const projects: Project[] = [
     ],
     link: "https://rearmoured.achmadnp.me",
     featured: true,
+    latest: false,
   },
   {
     title: "Peroot",
@@ -111,9 +138,136 @@ const projects: Project[] = [
     link: "https://github.com/achmadnp/piegeon",
     featured: true,
   },
+  {
+    title: "IVANOV Bakery",
+    description:
+      "A modern online bakery that delivers fresh, handcrafted pastries and bread to your doorstep.",
+    type: ["web"],
+    image: "/projects/ivanov_logo.png",
+    tech: [
+      "NextJs 16",
+      "TypeScript",
+      "Prisma",
+      "TailwindCSS",
+      "ShadCN",
+      "MongoDB",
+      "Framer Motion",
+    ],
+    link: "https://ivanovbakery.com",
+    featured: false,
+    latest: true,
+  },
 ];
 
+const HOVER_DELAY_MS = 350;
+
+function HighlightCard({
+  project,
+  label,
+  compact,
+  tone,
+  onPreview,
+}: {
+  project: Project;
+  label: string;
+  compact?: boolean;
+  tone: "silver" | "gold";
+  onPreview: (p: Project) => void;
+}) {
+  const previewable = canPreview(project.link);
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancel = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  React.useEffect(() => cancel, []);
+
+  // Open the preview shortly after the pointer rests on the card (mouse only).
+  const onEnter = (e: React.PointerEvent) => {
+    if (!previewable || e.pointerType !== "mouse") return;
+    cancel();
+    timer.current = setTimeout(() => onPreview(project), HOVER_DELAY_MS);
+  };
+
+  return (
+    <Card
+      onPointerEnter={onEnter}
+      onPointerLeave={cancel}
+      className={`w-full h-full bg-card border-2 transition-shadow overflow-hidden pt-0 ${
+        tone === "gold"
+          ? "border-[#d4af37] hover:shadow-[0_0_18px_-4px_#d4af37]"
+          : "border-[#c0c0c0] hover:shadow-[0_0_18px_-4px_#c0c0c0]"
+      } ${compact ? "sm:flex-row sm:gap-0" : ""}`}
+    >
+      <div
+        className={`relative aspect-video overflow-hidden border-b border-border ${
+          compact
+            ? "sm:w-2/5 sm:aspect-auto sm:min-h-32 sm:border-b-0 sm:border-r"
+            : "w-full"
+        }`}
+      >
+        {project.image ? (
+          <Image
+            src={project.image}
+            alt={`${project.title} snapshot`}
+            fill
+            sizes="(max-width: 1024px) 100vw, 40vw"
+            className="object-cover"
+          />
+        ) : (
+          <div className="w-full h-full bg-muted flex items-center justify-center text-muted-foreground">
+            No image
+          </div>
+        )}
+      </div>
+      <div
+        className={`flex flex-col gap-3 p-5 ${compact ? "sm:w-3/5" : "flex-1"}`}
+      >
+        <span className="font-mono text-xs uppercase tracking-wider text-primary">
+          {label}
+        </span>
+        <h3 className="text-xl font-semibold">{project.title}</h3>
+        <p
+          className={`text-muted-foreground text-sm leading-relaxed ${
+            compact ? "line-clamp-2" : ""
+          }`}
+        >
+          {project.description}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {project.tech.slice(0, compact ? 3 : 8).map((t) => (
+            <Badge
+              key={t}
+              variant="secondary"
+              className="font-mono text-[10px] px-2 py-0.5"
+            >
+              {t}
+            </Badge>
+          ))}
+        </div>
+        <div className="mt-auto flex flex-wrap gap-2 pt-2">
+          {previewable && (
+            <Button size="sm" onClick={() => onPreview(project)}>
+              <AppWindow className="h-4 w-4" /> Preview
+            </Button>
+          )}
+          <Button size="sm" variant="outline" asChild>
+            <a href={project.link} target="_blank" rel="noreferrer">
+              <ExternalLink className="h-4 w-4" /> Visit
+            </a>
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export function ProjectsSection() {
+  const [preview, setPreview] = React.useState<Project | null>(null);
+  const latest = projects.find((p) => p.latest);
+  const featured = projects.filter((p) => p.featured && p !== latest);
+
   return (
     <section id="work" className="py-24">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
@@ -129,6 +283,49 @@ export function ProjectsSection() {
             <div className="ml-6 flex-1 h-px bg-border" />
           </h2>
 
+          {(latest || featured.length > 0) && (
+            <div className="mb-12 grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {latest && (
+                <div className="flex flex-col">
+                  <h3 className="mb-4 flex items-center gap-2 font-mono text-sm uppercase tracking-wider text-muted-foreground">
+                    <Sparkles className="h-4 w-4 text-primary" /> Latest project
+                  </h3>
+                  <div className="flex-1">
+                    <HighlightCard
+                      project={latest}
+                      label="Latest"
+                      tone="silver"
+                      onPreview={setPreview}
+                    />
+                  </div>
+                </div>
+              )}
+              {featured.length > 0 && (
+                <div className="flex flex-col">
+                  <h3 className="mb-4 flex items-center gap-2 font-mono text-sm uppercase tracking-wider text-muted-foreground">
+                    <Star className="h-4 w-4 text-primary" /> Featured projects
+                  </h3>
+                  <div className="flex flex-1 flex-col gap-6">
+                    {featured.map((p) => (
+                      <div key={p.title} className="flex-1">
+                        <HighlightCard
+                          project={p}
+                          label="Featured"
+                          tone="gold"
+                          compact
+                          onPreview={setPreview}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <h3 className="mb-4 font-mono text-sm uppercase tracking-wider text-muted-foreground">
+            All projects
+          </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {projects.map((project, i) => {
               return (
@@ -214,6 +411,14 @@ export function ProjectsSection() {
           </div>
         </motion.div>
       </div>
+      {preview && (
+        <FloatingWindow
+          key={preview.title}
+          title={preview.title}
+          url={preview.link}
+          onClose={() => setPreview(null)}
+        />
+      )}
     </section>
   );
 }
