@@ -159,18 +159,19 @@ const projects: Project[] = [
   },
 ];
 
+const MAX_FEATURED = 3;
 const HOVER_DELAY_MS = 350;
 
 function HighlightCard({
   project,
   label,
-  compact,
+  wide,
   tone,
   onPreview,
 }: {
   project: Project;
   label: string;
-  compact?: boolean;
+  wide?: boolean;
   tone: "silver" | "gold";
   onPreview: (p: Project) => void;
 }) {
@@ -198,12 +199,12 @@ function HighlightCard({
         tone === "gold"
           ? "border-[#d4af37] hover:shadow-[0_0_18px_-4px_#d4af37]"
           : "border-[#c0c0c0] hover:shadow-[0_0_18px_-4px_#c0c0c0]"
-      } ${compact ? "sm:flex-row sm:gap-0" : ""}`}
+      } ${wide ? "md:flex-row md:gap-0" : ""}`}
     >
       <div
         className={`relative aspect-video overflow-hidden border-b border-border ${
-          compact
-            ? "sm:w-2/5 sm:aspect-auto sm:min-h-32 sm:border-b-0 sm:border-r"
+          wide
+            ? "md:w-3/5 md:aspect-auto md:min-h-72 md:border-b-0 md:border-r"
             : "w-full"
         }`}
       >
@@ -222,21 +223,25 @@ function HighlightCard({
         )}
       </div>
       <div
-        className={`flex flex-col gap-3 p-5 ${compact ? "sm:w-3/5" : "flex-1"}`}
+        className={`flex flex-col gap-3 p-5 ${wide ? "md:w-2/5 md:p-8" : "flex-1"}`}
       >
         <span className="font-mono text-xs uppercase tracking-wider text-primary">
           {label}
         </span>
-        <h3 className="text-xl font-semibold">{project.title}</h3>
+        <h3
+          className={`font-semibold ${wide ? "text-2xl" : "text-xl"}`}
+        >
+          {project.title}
+        </h3>
         <p
           className={`text-muted-foreground text-sm leading-relaxed ${
-            compact ? "line-clamp-2" : ""
+            wide ? "" : "line-clamp-3"
           }`}
         >
           {project.description}
         </p>
         <div className="flex flex-wrap gap-2">
-          {project.tech.slice(0, compact ? 3 : 8).map((t) => (
+          {project.tech.slice(0, wide ? 8 : 4).map((t) => (
             <Badge
               key={t}
               variant="secondary"
@@ -266,7 +271,9 @@ function HighlightCard({
 export function ProjectsSection() {
   const [preview, setPreview] = React.useState<Project | null>(null);
   const latest = projects.find((p) => p.latest);
-  const featured = projects.filter((p) => p.featured && p !== latest);
+  const featured = projects
+    .filter((p) => p.featured && p !== latest)
+    .slice(0, MAX_FEATURED);
 
   return (
     <section id="work" className="py-24">
@@ -283,43 +290,37 @@ export function ProjectsSection() {
             <div className="ml-6 flex-1 h-px bg-border" />
           </h2>
 
-          {(latest || featured.length > 0) && (
-            <div className="mb-12 grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {latest && (
-                <div className="flex flex-col">
-                  <h3 className="mb-4 flex items-center gap-2 font-mono text-sm uppercase tracking-wider text-muted-foreground">
-                    <Sparkles className="h-4 w-4 text-primary" /> Latest project
-                  </h3>
-                  <div className="flex-1">
-                    <HighlightCard
-                      project={latest}
-                      label="Latest"
-                      tone="silver"
-                      onPreview={setPreview}
-                    />
-                  </div>
-                </div>
-              )}
-              {featured.length > 0 && (
-                <div className="flex flex-col">
-                  <h3 className="mb-4 flex items-center gap-2 font-mono text-sm uppercase tracking-wider text-muted-foreground">
-                    <Star className="h-4 w-4 text-primary" /> Featured projects
-                  </h3>
-                  <div className="flex flex-1 flex-col gap-6">
-                    {featured.map((p) => (
-                      <div key={p.title} className="flex-1">
-                        <HighlightCard
-                          project={p}
-                          label="Featured"
-                          tone="gold"
-                          compact
-                          onPreview={setPreview}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+          {latest && (
+            <div className="mb-12">
+              <h3 className="mb-4 flex items-center gap-2 font-mono text-sm uppercase tracking-wider text-muted-foreground">
+                <Sparkles className="h-4 w-4 text-primary" /> Latest project
+              </h3>
+              <HighlightCard
+                project={latest}
+                label="Latest"
+                tone="silver"
+                wide
+                onPreview={setPreview}
+              />
+            </div>
+          )}
+
+          {featured.length > 0 && (
+            <div className="mb-12">
+              <h3 className="mb-4 flex items-center gap-2 font-mono text-sm uppercase tracking-wider text-muted-foreground">
+                <Star className="h-4 w-4 text-primary" /> Featured projects
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {featured.map((p) => (
+                  <HighlightCard
+                    key={p.title}
+                    project={p}
+                    label="Featured"
+                    tone="gold"
+                    onPreview={setPreview}
+                  />
+                ))}
+              </div>
             </div>
           )}
 
