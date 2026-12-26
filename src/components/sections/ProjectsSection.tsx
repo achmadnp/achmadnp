@@ -160,7 +160,6 @@ const projects: Project[] = [
 ];
 
 const MAX_FEATURED = 3;
-const HOVER_DELAY_MS = 350;
 
 function HighlightCard({
   project,
@@ -176,25 +175,9 @@ function HighlightCard({
   onPreview: (p: Project) => void;
 }) {
   const previewable = canPreview(project.link);
-  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const cancel = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-  };
-  React.useEffect(() => cancel, []);
-
-  // Open the preview shortly after the pointer rests on the card (mouse only).
-  const onEnter = (e: React.PointerEvent) => {
-    if (!previewable || e.pointerType !== "mouse") return;
-    cancel();
-    timer.current = setTimeout(() => onPreview(project), HOVER_DELAY_MS);
-  };
 
   return (
     <Card
-      onPointerEnter={onEnter}
-      onPointerLeave={cancel}
       className={`w-full h-full bg-card border-2 transition-shadow overflow-hidden pt-0 ${
         tone === "gold"
           ? "border-[#d4af37] hover:shadow-[0_0_18px_-4px_#d4af37]"
